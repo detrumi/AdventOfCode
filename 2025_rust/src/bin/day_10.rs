@@ -1,4 +1,8 @@
-use std::{collections::HashSet, usize};
+use std::{
+    collections::HashSet,
+    sync::{Arc, Mutex},
+    usize,
+};
 
 use itertools::Itertools;
 use rayon::iter::{IntoParallelIterator, ParallelIterator};
@@ -83,13 +87,24 @@ fn part1() -> usize {
 }
 
 fn part2() -> usize {
-    parse()
+    let input = parse();
+    let left = Arc::new(Mutex::new(input.len()));
+    input
         // .iter()
         .into_par_iter()
         .map(|machine| {
             let mut max = usize::MAX;
+            let x = (0..machine.reqs.len())
+                .map(|i| machine.wirings.iter().filter(|v| v.contains(&i)).count())
+                .collect_vec();
+            eprintln!("x = {:?}", x);
             let n = solve(&machine, 0, [0; 10], 0, &mut max);
-            println!("Done: {n}!");
+
+            {
+                let mut l = left.lock().unwrap();
+                *l -= 1;
+                println!("Done: {n}! {} left", l);
+            }
             n
         })
         .sum()
